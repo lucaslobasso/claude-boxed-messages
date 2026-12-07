@@ -52,6 +52,7 @@ Toggle from the prompt, or change any of them in `/config` under **boxed-message
 | `userColor` | `#4c8dff` | `#rrggbb` | `/config` | Color of your prompts |
 | `claudeColor` | `#d97757` | `#rrggbb` | `/config` | Color of Claude's replies |
 | `tintStrength` | `0.85` | 0 to 1 | `/config` | Higher is subtler: the background moves further from the bar color toward the theme |
+| `showActions` | `true` | true / false | `/boxed-messages actions` | Copy button and jump arrows on the message under the mouse (see [Message actions](#message-actions)) |
 
 `/boxed-messages` on its own shows the current state.
 
@@ -70,6 +71,18 @@ Toggle from the prompt, or change any of them in `/config` under **boxed-message
 
 Tool rows ("Read 1 file", "Ran command"), summaries and notifications are left as they are. Your prompts lose the `>` marker and Claude's replies lose the `●` bullet; nothing else changes.
 
+### Message actions
+
+Point the mouse at a boxed message and a small row of buttons appears in its top and bottom padding, at the left:
+
+| Button | Where | What it does |
+| --- | --- | --- |
+| `copy` | top | Copies the message: your prompt as typed, Claude's reply as markdown |
+| `↑` / `↓` | top / bottom | Jumps to the previous / next message, like the previous and next track buttons of a player |
+| `⇈` / `⇊` | top / bottom | Jumps to the previous / next message from the other speaker: from a reply to your prompt, from your prompt to Claude's reply |
+
+An arrow only shows when there is a message to go to, so the first message has no up arrows and the last one no down arrows. A reply split by tool calls counts as several messages, so `↓` walks through its parts while `⇊` skips to your next prompt. Clicking needs a terminal that sends mouse events to Claude Code (fullscreen mode).
+
 ## Update
 
 ```sh
@@ -81,7 +94,7 @@ Third-party marketplaces don't update on their own unless you turn that on in `/
 
 ## How it works
 
-The plugin hooks Claude Code's message rendering (`ui.render` for `UserMessage` and `AssistantMessage`). Claude's replies are drawn by Claude Code as usual and wrapped in a box; your prompts are redrawn as plain text inside one. Colors come from `hooks/colors.ts`. The plugin writes no files and never touches `settings.json`.
+The plugin hooks Claude Code's message rendering (`ui.render` for `UserMessage` and `AssistantMessage`). Claude's replies are drawn by Claude Code as usual and wrapped in a box; your prompts are redrawn as plain text inside one. Colors come from `hooks/colors.ts`. The message actions are hover reveals drawn over each box's padding; the arrows scroll to their target with `$.ui.scroll`, using the message order the plugin keeps from the session's transcript. The plugin writes no files and never touches `settings.json`.
 
 ## Troubleshooting
 
@@ -90,6 +103,7 @@ The plugin hooks Claude Code's message rendering (`ui.render` for `UserMessage` 
 - **Double bars.** The plugin is loaded twice, for example from the marketplace and from a local folder (`--plugin-dir` or `CLAUDE_CODE_PLUGIN_DIRS`). Keep one.
 - **A faint line above messages.** Only with the background on, on themes far from a dark blue-grey (`#1c2029`–`#282c34`).
 - **My status line went away after updating from 1.x.** 1.x shipped a status line; 2.x is boxes only. Install [claude-statusline](https://github.com/lucaslobasso/claude-statusline), which also replaces the leftover 1.x entry.
+- **No buttons appear when I point at a message.** Message actions need the mouse: use fullscreen mode, and check `showActions` with `/boxed-messages`. They show on boxed messages only, so not with both bars and background off.
 - **Pasted-image placeholders look like plain text in my prompts.** Your prompts are redrawn as text, so special rows show their text label.
 
 ## Uninstall
