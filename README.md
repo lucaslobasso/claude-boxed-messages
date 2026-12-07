@@ -73,7 +73,7 @@ Tool rows ("Read 1 file", "Ran command"), summaries and notifications are left a
 
 ### Message actions
 
-Point the mouse at a boxed message and a small row of buttons appears in its top and bottom padding, at the left:
+Point the mouse at a boxed message and a small row of buttons appears in its top and bottom padding, at the right end:
 
 | Button | Where | What it does |
 | --- | --- | --- |

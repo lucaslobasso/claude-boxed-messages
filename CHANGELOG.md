@@ -5,7 +5,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ## [2.2.0] - 2026-12-07
 
 ### Added
-- Message actions: point at a boxed message to show a `copy` button and jump arrows in its padding. `↑`/`↓` go to the previous/next message, `⇈`/`⇊` to the previous/next message from the other speaker. Arrows only show when there is a message to go to.
+- Message actions: point at a boxed message to show a `copy` button and jump arrows at the right end of its padding. `↑`/`↓` go to the previous/next message, `⇈`/`⇊` to the previous/next message from the other speaker. Arrows only show when there is a message to go to.
 - `showActions` setting (default on) and `/boxed-messages actions` to toggle it.
 
 ## [2.1.0] - 2026-11-16

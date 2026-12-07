@@ -53,9 +53,9 @@ async function refreshOrder($: EngineInterface) {
   await update($, order, () => boxedRows(rows))
 }
 
-// Hover actions, drawn over the message's empty top and bottom padding rows
-// (absolute, so they move nothing): copy and the two "up" arrows on top, the
-// two "down" arrows at the bottom. Hidden until the pointer is on the message.
+// Hover actions, drawn at the right end of the message's empty top and bottom
+// padding rows (absolute, so they move nothing): the two "up" arrows and copy on
+// top, the two "down" arrows at the bottom. Hidden until the pointer is on it.
 async function drawActions(
   $: EngineInterface,
   e: RenderEvent,
@@ -66,7 +66,8 @@ async function drawActions(
 ) {
   const { Box, Button, Text } = $.ui.resolve(e)
   const near = neighbours(await read($, order), e.requestId)
-  const left = look.bars ? 3 : 2
+  // Line up with the end of the text column (2 columns of right padding).
+  const right = 2
   const go = (to: string | undefined, glyph: string, name: string) =>
     to && (
       <Button
@@ -91,18 +92,18 @@ async function drawActions(
     />
   )
   return [
-    <Box position="absolute" top={top} left={left} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
-      {copy}
-      {near.prev && gap}
-      {go(near.prev, '↑', 'prev')}
-      {near.prevOther && gap}
+    <Box position="absolute" top={top} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
       {go(near.prevOther, '⇈', 'prev-other')}
+      {near.prevOther && gap}
+      {go(near.prev, '↑', 'prev')}
+      {near.prev && gap}
+      {copy}
     </Box>,
     (near.next || near.nextOther) && (
-      <Box position="absolute" bottom={0} left={left} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
-        {go(near.next, '↓', 'next')}
-        {near.next && near.nextOther && gap}
+      <Box position="absolute" bottom={0} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
         {go(near.nextOther, '⇊', 'next-other')}
+        {near.next && near.nextOther && gap}
+        {go(near.next, '↓', 'next')}
       </Box>
     ),
   ]
