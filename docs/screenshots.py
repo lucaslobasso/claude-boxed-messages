@@ -25,14 +25,17 @@ SHOTS = {
     'screenshot-colors.png': {'showBackground': True, 'userColor': '#3fb950', 'claudeColor': '#c678dd'},
     'screenshot-strength.png': {'showBackground': True, 'tintStrength': 0.65},
     'screenshot-bg-only.png': {'showBars': False, 'showBackground': True},
+    'screenshot-actions.png': {'showBackground': True},
 }
+# shots that also move the mouse over Claude's reply (row 20), so its action chips show
+HOVER = {'screenshot-actions.png': ['--send', '\x1b[<35;60;20M@40']}
 
 
 def shoot(name: str, options: dict, work: str) -> None:
     settings = {'promptSuggestionEnabled': False, 'pluginConfigs': {'boxed-messages@inline': {'options': options}}}
     subprocess.run([
         sys.executable, os.path.join(DOCS, 'capture.py'), '--out', os.path.join(DOCS, name),
-        '--cwd', work, '--sandbox', json.dumps(settings), '--wait', '45', '--rows', '28',
+        '--cwd', work, '--sandbox', json.dumps(settings), '--wait', '50' if name in HOVER else '45', '--rows', '28',
         '--from-text', 'Read notes.md and tell',
         '--send', f'{PROMPT}@4', '--send', '\\r@5', '--title', 'claude',
         '--', 'claude', '--plugin-dir', REPO, '--model', 'sonnet',

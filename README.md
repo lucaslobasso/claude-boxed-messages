@@ -81,6 +81,10 @@ Point the mouse at a boxed message and a small row of buttons appears in its top
 | `↑` / `↓` | top / bottom | Jumps to the previous / next message, like the previous and next track buttons of a player |
 | `↑↑` / `↓↓` | top / bottom | Jumps to the previous / next message from the other speaker: from a reply to your prompt, from your prompt to Claude's reply |
 
+<p align="center">
+  <img src="docs/screenshot-actions.png" alt="Mouse over Claude's reply: a strip with copy, up and double-up chips appears in its top padding" width="760">
+</p>
+
 An arrow only shows when there is a message to go to, so the first message has no up arrows and the last one no down arrows. A reply split by tool calls counts as several messages, so `↓` walks through its parts while `↓↓` skips to your next prompt. Clicking needs a terminal that sends mouse events to Claude Code (fullscreen mode).
 
 ## Update
@@ -115,10 +119,10 @@ claude plugin marketplace remove claude-boxed-messages
 
 Nothing is left behind.
 
-<!-- bundle:start (copied from claude-launcher/docs/bundle-section.md; edit it there and copy to all six READMEs) -->
+<!-- bundle:start (copied from claude-launcher/docs/bundle-section.md; edit it there and copy to all seven READMEs) -->
 ## Install the whole set
 
-This is one of six small tools that work well together. Each installs on its own, or get them all with one command:
+This is one of seven small tools that work well together. Each installs on its own, or get them all with one command:
 
 | Tool | What it does | Runs on |
 | --- | --- | --- |
@@ -128,6 +132,7 @@ This is one of six small tools that work well together. Each installs on its own
 | [claude-statusline](https://github.com/lucaslobasso/claude-statusline) | A status line with model, context, branch, and usage only when it gets high | Any |
 | [claude-sessions](https://github.com/lucaslobasso/claude-sessions) | limit-revive resumes unfinished work after the 5-hour or weekly limit resets, context-handoff continues in a fresh session before the context fills, subagentify splits planned work across Opus and Sonnet subagents | Any |
 | [language-spinner](https://github.com/lucaslobasso/claude-language-spinner) | The "thinking" spinner shows words in a language you are learning | Any |
+| [claude-actions](https://github.com/lucaslobasso/claude-actions) | A voice toggle and a handoff button floating above the prompt | Any |
 
 **Windows** (PowerShell 7):
 
@@ -150,7 +155,7 @@ curl -fsSL https://raw.githubusercontent.com/lucaslobasso/claude-launcher/main/b
 The plugins, in a shell:
 
 ```sh
-for p in boxed-messages statusline language-spinner; do
+for p in boxed-messages statusline language-spinner actions; do
   claude plugin marketplace add "lucaslobasso/claude-$p"
   claude plugin install "$p@claude-$p" --scope user
 done
