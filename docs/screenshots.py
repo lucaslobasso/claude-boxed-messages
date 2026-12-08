@@ -37,7 +37,7 @@ def shoot(name: str, options: dict, work: str) -> None:
         sys.executable, os.path.join(DOCS, 'capture.py'), '--out', os.path.join(DOCS, name),
         '--cwd', work, '--sandbox', json.dumps(settings), '--wait', '50' if name in HOVER else '45', '--rows', '28',
         '--from-text', 'Read notes.md and tell',
-        '--send', f'{PROMPT}@4', '--send', '\\r@5', '--title', 'claude',
+        '--send', f'{PROMPT}@4', '--send', '\\r@5', *HOVER.get(name, []), '--title', 'claude',
         '--', 'claude', '--plugin-dir', REPO, '--model', 'sonnet',
     ], check=True)
 
