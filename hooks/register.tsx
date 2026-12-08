@@ -1,7 +1,113 @@
-import type { EngineInterface, Register, RenderChildren } from 'claude-code'
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren, RenderInput, SessionMessage } from 'claude-code'
+import type { MessageRef, Speaker } from '../types'
 import { DEFAULT_CLAUDE_COLOR, DEFAULT_TINT, DEFAULT_USER_COLOR, isHex, tint } from './colors'
 
-type Look = { bars: boolean; background: boolean; shade: string; user: string; claude: string; strength: number }
+type Look = {
+  bars: boolean
+  background: boolean
+  shade: string
+  user: string
+  claude: string
+  strength: number
+  actions: boolean
+}
+type RenderEvent = RenderInput<'UserMessage' | 'AssistantMessage'>
+
+// The boxed messages of the conversation, oldest first. A message's render id
+// is its transcript row's uuid, so the arrows scroll to a neighbour by its id.
+// Change the shape tag when MessageRef changes: a reload keeps the old value.
+const order = atom({ plugin: 'boxed-messages', key: 'order' } as const, [], { shape: 'order-1' })
+
+// Which transcript rows get a box: your prompts (not tool results or
+// notifications) and Claude's text blocks (not tool-use-only rows).
+export const boxedRows = (rows: readonly SessionMessage[]): MessageRef[] =>
+  rows.flatMap((row): MessageRef[] => {
+    if (!row.uuid || row.text.trim() === '') return []
+    if (row.role === 'assistant') return [{ id: row.uuid, who: 'claude' }]
+    if (row.toolResults?.length || row.text.trimStart().startsWith('<')) return []
+    return [{ id: row.uuid, who: 'user' }]
+  })
+
+export type Neighbours = { prev?: string; next?: string; prevOther?: string; nextOther?: string }
+
+// prev/next: the message right before/after. prevOther/nextOther: the closest
+// one before/after from the other speaker (your prompt <-> Claude's reply).
+export const neighbours = (list: readonly MessageRef[], id: string): Neighbours => {
+  const at = list.findIndex(m => m.id === id)
+  const who = list[at]?.who
+  if (!who) return {}
+  const before = list.slice(0, at).reverse()
+  const after = list.slice(at + 1)
+  return {
+    prev: before[0]?.id,
+    next: after[0]?.id,
+    prevOther: before.find(m => m.who !== who)?.id,
+    nextOther: after.find(m => m.who !== who)?.id,
+  }
+}
+
+async function refreshOrder($: EngineInterface) {
+  const rows = await $.session.messages({ last: 4096 })
+  if ('deny' in rows) return
+  await update($, order, () => boxedRows(rows))
+}
+
+// Hover actions, drawn at the right end of the message's empty top and bottom
+// padding rows (absolute, so they move nothing): the two "up" arrows and copy on
+// top, the two "down" arrows at the bottom. Hidden until the pointer is on it.
+async function drawActions(
+  $: EngineInterface,
+  e: RenderEvent,
+  copyText: string,
+  top: number,
+  bg: string | undefined,
+  look: Look,
+) {
+  const { Box, Button, Text } = $.ui.resolve(e)
+  const near = neighbours(await read($, order), e.requestId)
+  // Line up with the end of the text column (2 columns of right padding).
+  const right = 2
+  const go = (to: string | undefined, glyph: string, name: string) =>
+    to && (
+      <Button
+        key={`${e.requestId}:${name}`}
+        label={glyph}
+        plain
+        dimColor
+        onPress={() => $.ui.scroll({ to: { requestId: to }, block: 'start' })}
+      />
+    )
+  const gap = <Text> </Text>
+  const copy = (
+    <Button
+      key={`${e.requestId}:copy`}
+      label="copy"
+      plain
+      dimColor
+      onPress={async press => {
+        const done = await $.ui.copy({ text: copyText, surface: press.surface })
+        $.ui.toast(done.isCopied ? 'Message copied' : `Couldn't copy: ${done.reason}`)
+      }}
+    />
+  )
+  return [
+    <Box position="absolute" top={top} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
+      {go(near.prevOther, '⇈', 'prev-other')}
+      {near.prevOther && gap}
+      {go(near.prev, '↑', 'prev')}
+      {near.prev && gap}
+      {copy}
+    </Box>,
+    (near.next || near.nextOther) && (
+      <Box position="absolute" bottom={0} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
+        {go(near.nextOther, '⇊', 'next-other')}
+        {near.next && near.nextOther && gap}
+        {go(near.next, '↓', 'next')}
+      </Box>
+    ),
+  ]
+}
 
 // Wide enough for any realistic terminal; the row is clipped to the message width.
 const PLAIN_ROW = ' '.repeat(2000)
@@ -17,16 +123,13 @@ const PLAIN_ROW = ' '.repeat(2000)
 // row is painted back to plain (a row of spaces drawn last), so the engine's
 // spacer, now tinted, becomes the visible top padding and the bar starts there.
 // The background is the column's own backgroundColor, so the letters inherit it.
-const decorateReply = (
-  $: EngineInterface,
-  e: Parameters<EngineInterface['ui']['resolve']>[0],
-  inner: RenderChildren,
-  look: Look,
-) => {
+async function decorateReply($: EngineInterface, e: RenderEvent, inner: RenderChildren, text: string, look: Look) {
   const { Box, Text } = $.ui.resolve(e)
   const bg = look.background ? tint(look.claude, look.shade, look.strength) : undefined
+  // Row 0 is painted plain; the engine's spacer (row 1) is the visible top padding.
+  const actions = look.actions ? await drawActions($, e, text, 1, bg, look) : null
   return (
-    <Box flexDirection="row">
+    <Box key={e.requestId} flexDirection="row">
       {look.bars && (
         <Box width={1} flexShrink={0} flexDirection="column">
           <Box height={1} flexShrink={0} />
@@ -41,6 +144,7 @@ const decorateReply = (
           <Text>{PLAIN_ROW}</Text>
         </Box>
       )}
+      {actions}
     </Box>
   )
 }
@@ -60,25 +164,22 @@ export const unwrapPaste = (text: string): string =>
 
 // Your prompts: drawn by the mod itself as plain text (no "> " marker, no engine
 // highlight), with our own blank line above and 1 row of padding inside.
-const drawPrompt = (
-  $: EngineInterface,
-  e: Parameters<EngineInterface['ui']['resolve']>[0],
-  text: string,
-  look: Look,
-) => {
+async function drawPrompt($: EngineInterface, e: RenderEvent, text: string, look: Look) {
   const { Box, Text } = $.ui.resolve(e)
   const bg = look.background ? tint(look.user, look.shade, look.strength) : undefined
+  const actions = look.actions ? await drawActions($, e, text, 0, bg, look) : null
   return (
-    <Box flexDirection="row" marginTop={1}>
+    <Box key={e.requestId} flexDirection="row" marginTop={1}>
       {look.bars && <Box width={1} flexShrink={0} backgroundColor={look.user} />}
       <Box flexDirection="column" flexGrow={1} paddingX={2} paddingY={1} backgroundColor={bg}>
         <Text>{text}</Text>
       </Box>
+      {actions}
     </Box>
   )
 }
 
-const USAGE = 'Usage: /boxed-messages bars | bg | shade   (each toggles; colors and tint strength are in /config)'
+const USAGE = 'Usage: /boxed-messages bars | bg | shade | actions   (each toggles; colors and tint strength are in /config)'
 
 export const register: Register = (on, options) => {
   const strength = Number(options.tintStrength)
@@ -92,6 +193,7 @@ export const register: Register = (on, options) => {
       options.tintStrength !== undefined && Number.isFinite(strength) && strength >= 0 && strength <= 1
         ? strength
         : DEFAULT_TINT,
+    actions: options.showActions !== false,
   }
   const isOff = !look.bars && !look.background
   const badColors = (['userColor', 'claudeColor'] as const).filter(
@@ -101,12 +203,39 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'boxed-messages',
-      description: 'Toggle message bars/background/shade: /boxed-messages bars|bg|shade',
+      description: 'Toggle message bars/background/shade/actions: /boxed-messages bars|bg|shade|actions',
     })
     if (badColors.length) {
       $.ui.toast(`boxed-messages: ${badColors.join(' and ')} must be a #rrggbb color; using the default.`)
     }
-    return next(e)
+    const started = await next(e)
+    if (look.actions) await refreshOrder($)
+    return started
+  })
+
+  // Keep the message order current: add each new prompt and reply as it is
+  // stored, and re-read the whole list after every turn (catches a compaction,
+  // a rewind or a resume).
+  on('session.append', async ($, e, next) => {
+    const appended = await next(e)
+    if (!look.actions || e.agentId !== undefined) return appended
+    const blocks = e.message.content
+    const text = typeof blocks === 'string' ? blocks : blocks.map(b => (b.type === 'text' ? b.text : '')).join('')
+    const who: Speaker | undefined =
+      e.door === 'prompt' && e.origin.kind === 'composer' ? 'user' : e.door === 'response' ? 'claude' : undefined
+    if (who && text.trim() !== '') {
+      // Never let the arrows' bookkeeping get in the way of storing a message.
+      await update($, order, list => (list.some(m => m.id === e.uuid) ? list : [...list, { id: e.uuid, who }])).catch(
+        () => undefined,
+      )
+    }
+    return appended
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    if (look.actions && e.agentId === undefined) await refreshOrder($)
+    return done
   })
 
   on('command.run', { command: 'boxed-messages' }, async ($, e) => {
@@ -118,11 +247,12 @@ export const register: Register = (on, options) => {
     if (arg === 'bars') return flip('showBars', !look.bars, 'Message bars')
     if (arg === 'bg' || arg === 'background') return flip('showBackground', !look.background, 'Message background')
     if (arg === 'shade') return flip('backgroundShade', look.shade === 'light' ? 'dark' : 'light', 'Background shade')
+    if (arg === 'actions') return flip('showActions', !look.actions, 'Message actions')
     if (arg !== '' && arg !== 'help') return { text: `Unknown option "${arg}".\n${USAGE}` }
     return {
       text:
         `Bars: ${look.bars ? 'on' : 'off'} · Background: ${look.background ? 'on' : 'off'} ` +
-        `(${look.shade}, strength ${look.strength}) · Colors: you ${look.user}, Claude ${look.claude}\n${USAGE}`,
+        `(${look.shade}, strength ${look.strength}) · Actions: ${look.actions ? 'on' : 'off'} · Colors: you ${look.user}, Claude ${look.claude}\n${USAGE}`,
     }
   })
 
@@ -141,6 +271,6 @@ export const register: Register = (on, options) => {
     }
     // isFirstOfReply false: the engine leaves off the "●" bullet.
     const inner = await next({ ...e, props: { ...e.props, isFirstOfReply: false } })
-    return decorateReply($, e, inner, look)
+    return decorateReply($, e, inner, e.props.text, look)
   })
 }

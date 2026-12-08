@@ -2,6 +2,12 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-07
+
+### Added
+- Message actions: point at a boxed message to show a `copy` button and jump arrows at the right end of its padding. `↑`/`↓` go to the previous/next message, `⇈`/`⇊` to the previous/next message from the other speaker. Arrows only show when there is a message to go to.
+- `showActions` setting (default on) and `/boxed-messages actions` to toggle it.
+
 ## [2.1.0] - 2026-11-16
 
 ### Removed
@@ -43,6 +49,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ### Added
 - First release: colored bars and optional tinted background on prompts and replies, `/boxed-messages` toggles.
 
+[2.2.0]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.1.0...boxed-messages--v2.2.0
 [2.1.0]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.0.1...boxed-messages--v2.1.0
 [2.0.1]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.0.0...boxed-messages--v2.0.1
 [2.0.0]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v1.1.1...boxed-messages--v2.0.0

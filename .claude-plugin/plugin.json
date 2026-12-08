@@ -1,6 +1,6 @@
 {
   "name": "boxed-messages",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Boxed chat messages for Claude Code: a colored bar and optional tinted background on your prompts (blue) and Claude's replies (orange)",
   "author": {
     "name": "Lucas Lobasso",
@@ -10,6 +10,7 @@
   "repository": "https://github.com/lucaslobasso/claude-boxed-messages",
   "license": "MIT",
   "keywords": ["ui", "theme", "messages", "readability", "terminal"],
+  "types": "./types/index.d.ts",
   "userConfig": {
     "showBars": {
       "type": "boolean",
@@ -47,6 +48,12 @@
       "title": "Background strength",
       "description": "0 to 1: how far the background moves from the bar color toward the theme (higher = subtler)",
       "default": 0.85
+    },
+    "showActions": {
+      "type": "boolean",
+      "title": "Message actions",
+      "description": "On hover, a copy button and arrows that jump to the previous/next message or the previous/next message of the other speaker",
+      "default": true
     }
   }
 }

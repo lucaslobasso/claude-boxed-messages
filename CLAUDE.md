@@ -3,7 +3,8 @@
 Claude Code mod (function-hook API): colored bars/background on prompts and replies. Plugin name `boxed-messages`,
 marketplace `claude-boxed-messages` (this repo), so the installed id is `boxed-messages@claude-boxed-messages`.
 
-- Code: `hooks/register.tsx` (hooks, `/boxed-messages` command), `hooks/colors.ts` (shared with `docs/make-images.mjs`).
+- Code: `hooks/register.tsx` (hooks, `/boxed-messages` command, hover actions), `hooks/colors.ts` (shared with `docs/make-images.mjs`),
+  `types/index.d.ts` (the `$.state` contract: message order for the arrows; bump the atom's `shape` tag when it changes).
 - Try changes: `claude --plugin-dir .` — not alongside a marketplace install of the same plugin (double bars).
 - Check: `claude plugin test .` and `claude plugin validate .` (CI runs both + `node docs/make-images.mjs` diff).
 - Screenshots: `docs/capture.py` (offscreen PTY + pyte + PIL, no windows). `python docs/screenshots.py` regenerates every PNG (real sessions in a `--sandbox` config dir).

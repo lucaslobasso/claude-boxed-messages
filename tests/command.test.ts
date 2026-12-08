@@ -17,18 +17,19 @@ const command = (options: Record<string, unknown> = {}) => {
   return async (args: string) => ({ out: await hook!($, { args }), sets })
 }
 
-test('bars, bg and shade flip their setting', async () => {
+test('bars, bg, shade and actions flip their setting', async () => {
   const run = command({ showBars: true, showBackground: false, backgroundShade: 'dark' })
 
   expect((await run('bars')).sets.at(-1)).toEqual({ key: 'boxed-messages.showBars', value: false })
   expect((await run('BG')).sets.at(-1)).toEqual({ key: 'boxed-messages.showBackground', value: true })
   expect((await run('shade')).sets.at(-1)).toEqual({ key: 'boxed-messages.backgroundShade', value: 'light' })
+  expect((await run('actions')).sets.at(-1)).toEqual({ key: 'boxed-messages.showActions', value: false })
 })
 
 test('no argument shows the state, colors included', async () => {
   const { out } = await command({ userColor: '#112233' })('')
 
-  expect(out.text).toMatch(/Bars: on · Background: off \(dark, strength 0.85\)/)
+  expect(out.text).toMatch(/Bars: on · Background: off \(dark, strength 0.85\) · Actions: on/)
   expect(out.text).toMatch(/you #112233, Claude #d97757/)
 })
 
