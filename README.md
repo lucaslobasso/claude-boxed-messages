@@ -79,9 +79,9 @@ Point the mouse at a boxed message and a small row of buttons appears in its top
 | --- | --- | --- |
 | `copy` | top | Copies the message: your prompt as typed, Claude's reply as markdown |
 | `↑` / `↓` | top / bottom | Jumps to the previous / next message, like the previous and next track buttons of a player |
-| `⇈` / `⇊` | top / bottom | Jumps to the previous / next message from the other speaker: from a reply to your prompt, from your prompt to Claude's reply |
+| `↑↑` / `↓↓` | top / bottom | Jumps to the previous / next message from the other speaker: from a reply to your prompt, from your prompt to Claude's reply |
 
-An arrow only shows when there is a message to go to, so the first message has no up arrows and the last one no down arrows. A reply split by tool calls counts as several messages, so `↓` walks through its parts while `⇊` skips to your next prompt. Clicking needs a terminal that sends mouse events to Claude Code (fullscreen mode).
+An arrow only shows when there is a message to go to, so the first message has no up arrows and the last one no down arrows. A reply split by tool calls counts as several messages, so `↓` walks through its parts while `↓↓` skips to your next prompt. Clicking needs a terminal that sends mouse events to Claude Code (fullscreen mode).
 
 ## Update
 

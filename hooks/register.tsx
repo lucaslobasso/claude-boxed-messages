@@ -53,18 +53,16 @@ async function refreshOrder($: EngineInterface) {
   await update($, order, () => boxedRows(rows))
 }
 
+// The strip the buttons sit on, the same as claude-actions' row: one dark chip
+// per row, each label padded by a space, dim at rest and inverted under the pointer.
+const ACTION_STRIP = '#2a2f3a'
+
 // Hover actions, drawn at the right end of the message's empty top and bottom
-// padding rows (absolute, so they move nothing): the two "up" arrows and copy on
-// top, the two "down" arrows at the bottom. Hidden until the pointer is on it.
-async function drawActions(
-  $: EngineInterface,
-  e: RenderEvent,
-  copyText: string,
-  top: number,
-  bg: string | undefined,
-  look: Look,
-) {
-  const { Box, Button, Text } = $.ui.resolve(e)
+// padding rows (absolute, so they move nothing). Top: copy, then ↑ and ↑↑;
+// bottom: ↓ and ↓↓. The other speaker's arrows are always the rightmost.
+// Hidden until the pointer is on the message.
+async function drawActions($: EngineInterface, e: RenderEvent, copyText: string, top: number) {
+  const { Box, Button } = $.ui.resolve(e)
   const near = neighbours(await read($, order), e.requestId)
   // Line up with the end of the text column (2 columns of right padding).
   const right = 2
@@ -72,17 +70,16 @@ async function drawActions(
     to && (
       <Button
         key={`${e.requestId}:${name}`}
-        label={glyph}
+        label={` ${glyph} `}
         plain
         dimColor
         onPress={() => $.ui.scroll({ to: { requestId: to }, block: 'start' })}
       />
     )
-  const gap = <Text> </Text>
   const copy = (
     <Button
       key={`${e.requestId}:copy`}
-      label="copy"
+      label=" copy "
       plain
       dimColor
       onPress={async press => {
@@ -91,19 +88,17 @@ async function drawActions(
       }}
     />
   )
+  const strip = { display: 'none', hover: { display: 'flex' }, backgroundColor: ACTION_STRIP, gap: 1 } as const
   return [
-    <Box position="absolute" top={top} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
-      {go(near.prevOther, '⇈', 'prev-other')}
-      {near.prevOther && gap}
-      {go(near.prev, '↑', 'prev')}
-      {near.prev && gap}
+    <Box position="absolute" top={top} right={right} {...strip}>
       {copy}
+      {go(near.prev, '↑', 'prev')}
+      {go(near.prevOther, '↑↑', 'prev-other')}
     </Box>,
     (near.next || near.nextOther) && (
-      <Box position="absolute" bottom={0} right={right} display="none" hover={{ display: 'flex' }} backgroundColor={bg}>
-        {go(near.nextOther, '⇊', 'next-other')}
-        {near.next && near.nextOther && gap}
+      <Box position="absolute" bottom={0} right={right} {...strip}>
         {go(near.next, '↓', 'next')}
+        {go(near.nextOther, '↓↓', 'next-other')}
       </Box>
     ),
   ]
@@ -127,7 +122,7 @@ async function decorateReply($: EngineInterface, e: RenderEvent, inner: RenderCh
   const { Box, Text } = $.ui.resolve(e)
   const bg = look.background ? tint(look.claude, look.shade, look.strength) : undefined
   // Row 0 is painted plain; the engine's spacer (row 1) is the visible top padding.
-  const actions = look.actions ? await drawActions($, e, text, 1, bg, look) : null
+  const actions = look.actions ? await drawActions($, e, text, 1) : null
   return (
     <Box key={e.requestId} flexDirection="row">
       {look.bars && (
@@ -167,7 +162,7 @@ export const unwrapPaste = (text: string): string =>
 async function drawPrompt($: EngineInterface, e: RenderEvent, text: string, look: Look) {
   const { Box, Text } = $.ui.resolve(e)
   const bg = look.background ? tint(look.user, look.shade, look.strength) : undefined
-  const actions = look.actions ? await drawActions($, e, text, 0, bg, look) : null
+  const actions = look.actions ? await drawActions($, e, text, 0) : null
   return (
     <Box key={e.requestId} flexDirection="row" marginTop={1}>
       {look.bars && <Box width={1} flexShrink={0} backgroundColor={look.user} />}
