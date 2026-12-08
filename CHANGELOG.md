@@ -2,6 +2,15 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.2.1] - 2026-12-07
+
+### Changed
+- Message actions look like [claude-actions](https://github.com/lucaslobasso/claude-actions)' buttons: a dark strip with padded labels, dim at rest and inverted under the mouse.
+- New order: `copy ↑ ↑↑` on top and `↓ ↓↓` at the bottom, so `copy` is leftmost and the other speaker's arrows are always rightmost.
+
+### Fixed
+- The other-speaker arrows `⇈`/`⇊` showed as missing-glyph boxes in Cascadia Mono (the Windows Terminal default); they are now `↑↑`/`↓↓`.
+
 ## [2.2.0] - 2026-12-07
 
 ### Added
@@ -49,6 +58,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ### Added
 - First release: colored bars and optional tinted background on prompts and replies, `/boxed-messages` toggles.
 
+[2.2.1]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.2.0...boxed-messages--v2.2.1
 [2.2.0]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.1.0...boxed-messages--v2.2.0
 [2.1.0]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.0.1...boxed-messages--v2.1.0
 [2.0.1]: https://github.com/lucaslobasso/claude-boxed-messages/compare/boxed-messages--v2.0.0...boxed-messages--v2.0.1

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { boxedRows, neighbours } from '../hooks/register'
 
-// The hover arrows: ↑/↓ go to the message right before/after, ⇈/⇊ to the
+// The hover arrows: ↑/↓ go to the message right before/after, ↑↑/↓↓ to the
 // closest one from the other speaker. An arrow with nowhere to go is not drawn.
 const list = [
   { id: 'u1', who: 'user' as const },
